@@ -1,0 +1,306 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  userCode     String   @unique @map("user_code") @db.VarChar(30)
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash") @db.Text
+  displayName  String?  @map("display_name") @db.VarChar(100)
+  role         String   @default("USER") @db.VarChar(20)
+  status       String   @default("ACTIVE") @db.VarChar(20)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  aquariums Aquarium[]
+
+  @@map("users")
+}
+
+model Species {
+  id             String   @id @default(uuid()) @db.Uuid
+  speciesCode    String   @unique @map("species_code") @db.VarChar(30)
+  scientificName String   @unique @map("scientific_name") @db.VarChar(150)
+  commonName     String?  @map("common_name") @db.VarChar(150)
+  description    String?  @db.Text
+  status         String   @default("ACTIVE") @db.VarChar(20)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profiles    SpeciesProfile[]
+  aquariums   Aquarium[]
+  assessments Assessment[]
+
+  @@map("species")
+}
+
+model Parameter {
+  id            String   @id @default(uuid()) @db.Uuid
+  parameterCode String   @unique @map("parameter_code") @db.VarChar(30)
+  parameterName String   @map("parameter_name") @db.VarChar(100)
+  component     String   @db.VarChar(10)
+  dataType      String   @map("data_type") @db.VarChar(20)
+  defaultUnit   String?  @map("default_unit") @db.VarChar(30)
+  requiredFlag  Boolean  @default(false) @map("required_flag")
+  status        String   @default("ACTIVE") @db.VarChar(20)
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  profiles             SpeciesProfile[]
+  waterQualityRecords  WaterQualityRecord[]
+  behaviorMeasurements BehaviorMeasurement[]
+  parameterScores      AssessmentParameterScore[]
+  recommendationItems  RecommendationItem[]
+  parameterWeights     ParameterWeight[]
+
+  @@map("parameters")
+}
+
+model SpeciesProfile {
+  id             String   @id @default(uuid()) @db.Uuid
+  speciesId      String   @map("species_id") @db.Uuid
+  parameterId    String   @map("parameter_id") @db.Uuid
+  referenceType  String   @map("reference_type") @db.VarChar(30)
+  referenceMin   Decimal? @map("reference_min") @db.Decimal(12, 4)
+  referenceMax   Decimal? @map("reference_max") @db.Decimal(12, 4)
+  referenceValue Decimal? @map("reference_value") @db.Decimal(12, 4)
+  referenceUnit  String?  @map("reference_unit") @db.VarChar(30)
+  referenceData  Json?    @map("reference_data")
+  status         String   @default("ACTIVE") @db.VarChar(20)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  species   Species   @relation(fields: [speciesId], references: [id])
+  parameter Parameter @relation(fields: [parameterId], references: [id])
+
+  @@unique([speciesId, parameterId])
+  @@map("species_profiles")
+}
+
+model Aquarium {
+  id                String   @id @default(uuid()) @db.Uuid
+  aquariumCode      String   @unique @map("aquarium_code") @db.VarChar(30)
+  userId            String   @map("user_id") @db.Uuid
+  speciesId         String   @map("species_id") @db.Uuid
+  name              String   @db.VarChar(100)
+  fishCount         Int      @map("fish_count")
+  shape             String   @db.VarChar(20)
+  length            Decimal? @db.Decimal(10, 2)
+  width             Decimal? @db.Decimal(10, 2)
+  height            Decimal? @db.Decimal(10, 2)
+  dimensionUnit     String?  @map("dimension_unit") @db.VarChar(10)
+  actualWaterVolume Decimal  @map("actual_water_volume") @db.Decimal(12, 3)
+  volumeUnit        String   @map("volume_unit") @db.VarChar(10)
+  status            String   @db.VarChar(20)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user    User    @relation(fields: [userId], references: [id])
+  species Species @relation(fields: [speciesId], references: [id])
+
+  devices             Device[]
+  assessments         Assessment[]
+  waterQualityRecords WaterQualityRecord[]
+  videos              Video[]
+
+  @@map("aquariums")
+}
+
+model Device {
+  id         String    @id @default(uuid()) @db.Uuid
+  deviceCode String    @unique @map("device_code") @db.VarChar(50)
+  aquariumId String    @map("aquarium_id") @db.Uuid
+  deviceType String    @map("device_type") @db.VarChar(30)
+  status     String    @db.VarChar(20)
+  pairedAt   DateTime? @map("paired_at") @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  aquarium Aquarium @relation(fields: [aquariumId], references: [id])
+
+  @@map("devices")
+}
+
+model Assessment {
+  id             String   @id @default(uuid()) @db.Uuid
+  assessmentCode String   @unique @map("assessment_code") @db.VarChar(30)
+  aquariumId     String   @map("aquarium_id") @db.Uuid
+  speciesId      String   @map("species_id") @db.Uuid
+  assessedAt     DateTime @map("assessed_at") @db.Timestamptz(6)
+
+  wqScore Decimal? @map("wq_score") @db.Decimal(6, 3)
+  fbScore Decimal? @map("fb_score") @db.Decimal(6, 3)
+  tcScore Decimal? @map("tc_score") @db.Decimal(6, 3)
+  ahs     Decimal  @db.Decimal(6, 3)
+
+  wqCoverage      Decimal @map("wq_coverage") @db.Decimal(6, 3)
+  fbCoverage      Decimal @map("fb_coverage") @db.Decimal(6, 3)
+  tcCoverage      Decimal @map("tc_coverage") @db.Decimal(6, 3)
+  overallCoverage Decimal @map("overall_coverage") @db.Decimal(6, 3)
+
+  status       String   @db.VarChar(20)
+  snapshotData Json     @map("snapshot_data")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  aquarium Aquarium @relation(fields: [aquariumId], references: [id])
+  species  Species  @relation(fields: [speciesId], references: [id])
+
+  waterQualityRecords WaterQualityRecord[]
+  videos              Video[]
+  parameterScores     AssessmentParameterScore[]
+
+  recommendation Recommendation?
+
+  @@map("assessments")
+}
+
+model WaterQualityRecord {
+  id           String   @id @default(uuid()) @db.Uuid
+  aquariumId   String   @map("aquarium_id") @db.Uuid
+  assessmentId String?  @map("assessment_id") @db.Uuid
+  parameterId  String   @map("parameter_id") @db.Uuid
+  value        Decimal  @db.Decimal(14, 6)
+  unit         String   @db.VarChar(30)
+  source       String   @db.VarChar(20)
+  measuredAt   DateTime @map("measured_at") @db.Timestamptz(6)
+  dataQuality  String   @map("data_quality") @db.VarChar(20)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  aquarium   Aquarium    @relation(fields: [aquariumId], references: [id])
+  assessment Assessment? @relation(fields: [assessmentId], references: [id])
+  parameter  Parameter   @relation(fields: [parameterId], references: [id])
+
+  @@map("water_quality_records")
+}
+
+model Video {
+  id                  String    @id @default(uuid()) @db.Uuid
+  aquariumId          String    @map("aquarium_id") @db.Uuid
+  assessmentId        String?   @map("assessment_id") @db.Uuid
+  fileName            String    @map("file_name") @db.VarChar(255)
+  storagePath         String    @map("storage_path") @db.Text
+  durationSeconds     Decimal   @map("duration_seconds") @db.Decimal(8, 2)
+  fps                 Decimal   @db.Decimal(8, 2)
+  width               Int
+  height              Int
+  qualityStatus       String    @map("quality_status") @db.VarChar(20)
+  qualityCheckedAt    DateTime? @map("quality_checked_at") @db.Timestamptz(6)
+  analysisStatus      String    @map("analysis_status") @db.VarChar(20)
+  analysisStartedAt   DateTime? @map("analysis_started_at") @db.Timestamptz(6)
+  analysisCompletedAt DateTime? @map("analysis_completed_at") @db.Timestamptz(6)
+  analysisError       String?   @map("analysis_error") @db.Text
+  uploadedAt          DateTime  @map("uploaded_at") @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  aquarium   Aquarium    @relation(fields: [aquariumId], references: [id])
+  assessment Assessment? @relation(fields: [assessmentId], references: [id])
+
+  behaviorMeasurements BehaviorMeasurement[]
+
+  @@map("videos")
+}
+
+model BehaviorMeasurement {
+  id                   String   @id @default(uuid()) @db.Uuid
+  videoId              String   @map("video_id") @db.Uuid
+  parameterId          String   @map("parameter_id") @db.Uuid
+  value                Decimal  @db.Decimal(14, 6)
+  unit                 String   @db.VarChar(30)
+  validDurationSeconds Decimal? @map("valid_duration_seconds") @db.Decimal(10, 3)
+  measurementStatus    String   @map("measurement_status") @db.VarChar(20)
+  measuredAt           DateTime @map("measured_at") @db.Timestamptz(6)
+  createdAt            DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  video     Video     @relation(fields: [videoId], references: [id])
+  parameter Parameter @relation(fields: [parameterId], references: [id])
+
+  @@map("behavior_measurements")
+}
+
+model AssessmentParameterScore {
+  id                String   @id @default(uuid()) @db.Uuid
+  assessmentId      String   @map("assessment_id") @db.Uuid
+  parameterId       String   @map("parameter_id") @db.Uuid
+  rawValue          Decimal? @map("raw_value") @db.Decimal(14, 6)
+  rawUnit           String?  @map("raw_unit") @db.VarChar(30)
+  score             Decimal? @db.Decimal(6, 3)
+  weight            Decimal? @db.Decimal(10, 6)
+  effectiveWeight   Decimal? @map("effective_weight") @db.Decimal(10, 6)
+  coverage          Decimal  @db.Decimal(6, 3)
+  status            String   @db.VarChar(20)
+  referenceSnapshot Json?    @map("reference_snapshot")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id])
+  parameter  Parameter  @relation(fields: [parameterId], references: [id])
+
+  @@unique([assessmentId, parameterId])
+  @@map("assessment_parameter_scores")
+}
+
+model Recommendation {
+  id           String   @id @default(uuid()) @db.Uuid
+  assessmentId String   @unique @map("assessment_id") @db.Uuid
+  status       String   @db.VarChar(20)
+  summary      String?  @db.Text
+  generatedAt  DateTime @map("generated_at") @db.Timestamptz(6)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  assessment Assessment           @relation(fields: [assessmentId], references: [id])
+  items      RecommendationItem[]
+
+  @@map("recommendations")
+}
+
+model RecommendationItem {
+  id               String   @id @default(uuid()) @db.Uuid
+  recommendationId String   @db.Uuid
+  parameterId      String   @db.Uuid
+  severity         String
+  observedValue    Decimal? @db.Decimal(14, 6)
+  observedUnit     String?
+  parameterScore   Decimal? @db.Decimal(6, 3)
+  action           String
+  explanation      String?
+  priority         Int
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+
+  recommendation Recommendation @relation(fields: [recommendationId], references: [id])
+  parameter      Parameter      @relation(fields: [parameterId], references: [id])
+}
+
+model ComponentWeight {
+  id        String   @id @default(uuid()) @db.Uuid
+  component String   @unique @db.VarChar(20)
+  weight    Decimal  @db.Decimal(10, 6)
+  method    String   @default("AHP") @db.VarChar(20)
+  status    String   @default("ACTIVE") @db.VarChar(20)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("component_weights")
+}
+
+model ParameterWeight {
+  id          String   @id @default(uuid()) @db.Uuid
+  parameterId String   @map("parameter_id") @db.Uuid
+  weight      Decimal  @db.Decimal(10, 6)
+  method      String   @default("RESEARCH") @db.VarChar(20)
+  status      String   @default("ACTIVE") @db.VarChar(20)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parameter Parameter @relation(fields: [parameterId], references: [id])
+
+  @@unique([parameterId, method])
+  @@map("parameter_weights")
+}

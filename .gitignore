@@ -1,0 +1,150 @@
+# ==========================================
+# Dependencies
+# ==========================================
+
+node_modules/
+.pnp/
+.pnp.js
+
+
+# ==========================================
+# Environment Variables
+# ==========================================
+
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+!.env.example
+
+
+# ==========================================
+# Build / Distribution
+# ==========================================
+
+dist/
+build/
+coverage/
+
+# Backend
+/backend/dist/
+/backend/coverage/
+
+# Frontend
+/frontend/dist/
+
+
+# ==========================================
+# Vite
+# ==========================================
+
+.vite/
+
+
+# ==========================================
+# TypeScript
+# ==========================================
+
+*.tsbuildinfo
+
+
+# ==========================================
+# Prisma
+# ==========================================
+
+# Generated Prisma Client
+/backend/generated/
+
+# Prisma local database files
+*.db
+*.db-journal
+
+
+# ==========================================
+# Python / Computer Vision
+# ==========================================
+
+__pycache__/
+*.py[cod]
+
+.venv/
+venv/
+env/
+
+.pytest_cache/
+.mypy_cache/
+
+# AI / ML generated files
+runs/
+weights/
+*.pt
+*.onnx
+
+
+# ==========================================
+# Logs
+# ==========================================
+
+*.log
+logs/
+
+
+# ==========================================
+# OS Files
+# ==========================================
+
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+
+# ==========================================
+# IDE / Editor
+# ==========================================
+
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+
+.idea/
+
+
+# ==========================================
+# Temporary Files
+# ==========================================
+
+*.tmp
+*.temp
+*.swp
+*.swo
+
+
+# ==========================================
+# Database
+# ==========================================
+
+# Local PostgreSQL data
+postgres-data/
+
+# SQLite
+*.sqlite
+*.sqlite3
+
+
+# ==========================================
+# ESP32 / Arduino
+# ==========================================
+
+.pio/
+
+
+# ==========================================
+# AI / Editor Agent Configuration
+# ==========================================
+
+.agents/
+.claude/
+.windsurf/
+skill-lock.json
